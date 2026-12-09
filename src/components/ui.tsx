@@ -59,9 +59,8 @@ export function Notice({ tone = "info", children }: { tone?: "info" | "success" 
 export function DbMissing() {
   return (
     <Notice>
-      <strong>Base de données non connectée.</strong> Dans le tableau de bord Vercel, ouvrez le projet
-      <em> annuaire-agri</em> → <em>Storage</em> → <em>Create Database</em> → <em>Neon (Postgres)</em>,
-      connectez-la au projet puis redéployez. Les tables sont créées automatiquement.
+      <strong>Service momentanément indisponible.</strong> La base de données n&apos;est pas encore
+      connectée. Merci de réessayer plus tard.
     </Notice>
   );
 }
@@ -79,5 +78,21 @@ export function SkeletonList({ count = 3 }: { count?: number }) {
 export function formatDate(d: Date | string) {
   return new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "short", year: "numeric" }).format(
     typeof d === "string" ? new Date(d) : d,
+  );
+}
+
+export function Consent({ errors }: { errors?: string[] }) {
+  return (
+    <div className="space-y-1">
+      <label className="flex items-start gap-2 text-sm text-stone-700">
+        <input type="checkbox" name="consentement" required className="mt-1 accent-brand-600" />
+        <span>
+          J&apos;accepte les <a href="/cgu" target="_blank" className="font-medium text-brand-700 underline">conditions
+          d&apos;utilisation</a> et la <a href="/confidentialite" target="_blank" className="font-medium text-brand-700 underline">politique
+          de confidentialité</a>. Je certifie agir dans un cadre professionnel.
+        </span>
+      </label>
+      {errors?.map((e) => <p key={e} className="text-xs font-medium text-red-600">{e}</p>)}
+    </div>
   );
 }

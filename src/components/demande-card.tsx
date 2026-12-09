@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { Demande } from "@/lib/queries";
-import { categorieEmoji, categorieLabel, typeLabel } from "@/lib/constants";
+import { categorieEmoji, categorieLabel, paysLabel, typeLabel } from "@/lib/constants";
 import { StatutBadge, formatDate } from "./ui";
 
 export function DemandeCard({ d }: { d: Demande }) {
@@ -21,8 +21,8 @@ export function DemandeCard({ d }: { d: Demande }) {
       </div>
       <p className="line-clamp-2 text-sm text-stone-600">{d.description}</p>
       <div className="mt-auto flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-stone-100 pt-3 text-xs text-stone-500">
-        <span>📍 {d.localisation}</span>
-        {d.budget && <span>💶 {d.budget}</span>}
+        <span>{paysLabel(d.pays)} · {d.localisation}</span>
+        {d.budget && <span>💰 {d.budget}</span>}
         <span>🗓 {formatDate(d.created_at)}</span>
         <span className="ml-auto font-medium text-brand-700">
           {d.nb_propositions} proposition{d.nb_propositions > 1 ? "s" : ""}

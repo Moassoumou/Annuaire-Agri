@@ -17,11 +17,14 @@ function getPool(): Pool {
     throw new DbNotConfiguredError();
   }
   if (!globalThis.__agriPool) {
-    const local = /localhost|127\.0\.0\.1/.test(connectionString);
+    const local = /@(localhost|127\.0\.0\.1)[:/]/.test(connectionString);
     globalThis.__agriPool = new Pool({
       connectionString,
-      ssl: local ? undefined : { rejectUnauthorized: false },
+      // Connexion chiffrée avec vérification du certificat (sauf base locale).
+      ssl: local ? undefined : { rejectUnauthorized: true },
       max: 5,
+      statement_timeout: 10_000,
+      connectionTimeoutMillis: 10_000,
     });
   }
   return globalThis.__agriPool;
@@ -42,6 +45,7 @@ CREATE TABLE IF NOT EXISTS demandes (
   type TEXT NOT NULL,
   quantite TEXT,
   budget TEXT,
+  pays TEXT NOT NULL DEFAULT 'CM',
   localisation TEXT NOT NULL,
   date_limite DATE,
   contact_nom TEXT NOT NULL,
@@ -49,11 +53,12 @@ CREATE TABLE IF NOT EXISTS demandes (
   email TEXT NOT NULL,
   telephone TEXT,
   statut TEXT NOT NULL DEFAULT 'ouverte',
-  token TEXT NOT NULL,
-  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+  token_hash TEXT NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS demandes_created_idx ON demandes (created_at DESC);
-CREATE INDEX IF NOT EXISTS demandes_categorie_idx ON demandes (categorie);
+CREATE INDEX IF NOT EXISTS demandes_email_idx ON demandes (lower(email));
 
 CREATE TABLE IF NOT EXISTS propositions (
   id SERIAL PRIMARY KEY,
@@ -74,20 +79,56 @@ CREATE TABLE IF NOT EXISTS acteurs (
   entreprise TEXT NOT NULL,
   profil TEXT NOT NULL,
   categories TEXT[] NOT NULL DEFAULT '{}',
+  pays TEXT NOT NULL DEFAULT 'CM',
   localisation TEXT NOT NULL,
   description TEXT NOT NULL,
   email TEXT NOT NULL,
   telephone TEXT,
   site_web TEXT,
-  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+  token_hash TEXT NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS acteurs_created_idx ON acteurs (created_at DESC);
+CREATE INDEX IF NOT EXISTS acteurs_email_idx ON acteurs (lower(email));
+
+CREATE TABLE IF NOT EXISTS signalements (
+  id SERIAL PRIMARY KEY,
+  cible_type TEXT NOT NULL,
+  cible_id INTEGER NOT NULL,
+  raison TEXT NOT NULL,
+  details TEXT,
+  email TEXT,
+  traite BOOLEAN NOT NULL DEFAULT false,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS signalements_traite_idx ON signalements (traite, created_at DESC);
+
+CREATE TABLE IF NOT EXISTS rate_limits (
+  key TEXT PRIMARY KEY,
+  count INTEGER NOT NULL,
+  expires_at TIMESTAMPTZ NOT NULL
+);
+`;
+
+/**
+ * Minimisation des données (RGPD / loi camerounaise 2024/017) : suppression
+ * automatique des demandes clôturées ou expirées depuis plus de 12 mois, des
+ * signalements traités anciens et des compteurs anti-abus expirés.
+ */
+const PURGE = `
+DELETE FROM demandes
+ WHERE (statut <> 'ouverte' AND updated_at < now() - interval '12 months')
+    OR (date_limite IS NOT NULL AND date_limite < current_date - interval '12 months');
+DELETE FROM signalements WHERE traite AND created_at < now() - interval '12 months';
+DELETE FROM rate_limits WHERE expires_at < now();
 `;
 
 async function ensureSchema() {
   if (!globalThis.__agriSchemaReady) {
     globalThis.__agriSchemaReady = getPool()
       .query(SCHEMA)
+      .then(() => getPool().query(PURGE))
       .then(() => undefined)
       .catch((err) => {
         globalThis.__agriSchemaReady = undefined;

@@ -15,14 +15,14 @@ export default function Home() {
         <div className="relative mx-auto grid max-w-6xl gap-10 px-4 py-16 md:grid-cols-[1.3fr_1fr] md:py-24">
           <div>
             <p className="mb-4 inline-block rounded-full bg-white/15 px-3 py-1 text-xs font-semibold uppercase tracking-wider">
-              Plateforme B2B agricole
+              Plateforme B2B agricole · Cameroun, Afrique & Europe
             </p>
             <h1 className="text-4xl font-bold leading-tight tracking-tight md:text-5xl">
               Tous les besoins agricoles,<br />au même endroit.
             </h1>
             <p className="mt-5 max-w-xl text-lg text-brand-50/90">
-              Publiez ce dont votre exploitation a besoin. Fournisseurs, coopératives, transporteurs et
-              agriculteurs vous répondent directement. Un seul lieu pour l&apos;offre et la demande.
+              Publiez ce dont votre exploitation a besoin. Fournisseurs, coopératives (GIC), transporteurs,
+              acheteurs et agriculteurs vous répondent directement. Un seul lieu pour l&apos;offre et la demande.
             </p>
             <div className="mt-8 flex flex-wrap gap-3">
               <Link href="/demandes/nouvelle" className="btn bg-white px-5 py-3 text-base text-brand-700 hover:bg-brand-50">
@@ -43,7 +43,7 @@ export default function Home() {
         <h2 className="text-2xl font-bold tracking-tight">Comment ça marche</h2>
         <div className="mt-6 grid gap-4 md:grid-cols-3">
           {[
-            ["1", "Publiez votre besoin", "Semences, matériel, main-d'œuvre, transport, débouchés… Décrivez ce que vous cherchez en 2 minutes, sans inscription."],
+            ["1", "Publiez votre besoin", "Semences, engrais, matériel, main-d'œuvre, transport, acheteurs pour votre cacao ou votre café… Décrivez ce que vous cherchez en 2 minutes, sans inscription."],
             ["2", "Recevez des propositions", "Les professionnels de l'annuaire consultent les demandes et vous envoient leurs offres."],
             ["3", "Choisissez et échangez", "Depuis votre lien privé, comparez les propositions, contactez les meilleures et clôturez la demande."],
           ].map(([n, t, d]) => (

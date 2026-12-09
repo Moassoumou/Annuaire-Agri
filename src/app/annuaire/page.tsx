@@ -6,6 +6,7 @@ import { isDbConfigured } from "@/lib/db";
 import { listActeurs } from "@/lib/queries";
 import { ActeurCard } from "@/components/acteur-card";
 import { DbMissing, Notice, SkeletonList } from "@/components/ui";
+import { PaysOptions } from "@/components/pays-select";
 
 export const metadata: Metadata = { title: "Annuaire des professionnels" };
 
@@ -30,13 +31,17 @@ export default function AnnuairePage({ searchParams }: PageProps<"/annuaire">) {
 
 async function Results({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const sp = await searchParams;
-  const f = { q: str(sp.q), profil: str(sp.profil), categorie: str(sp.categorie), lieu: str(sp.lieu) };
+  const f = {
+    q: str(sp.q).slice(0, 100),
+    profil: str(sp.profil),
+    categorie: str(sp.categorie),
+    pays: str(sp.pays),
+    lieu: str(sp.lieu).slice(0, 100),
+  };
   return (
     <>
-      {sp.inscrit === "1" && (
-        <div className="mt-6"><Notice tone="success">Merci ! Votre structure est maintenant visible dans l&apos;annuaire.</Notice></div>
-      )}
-      <form className="card mt-8 grid gap-3 p-4 sm:grid-cols-2 lg:grid-cols-[2fr_1.4fr_1.4fr_1fr_auto]">
+      {sp.supprime === "1" && <div className="mt-6"><Notice tone="success">Votre fiche a été supprimée.</Notice></div>}
+      <form className="card mt-8 grid gap-3 p-4 sm:grid-cols-2 lg:grid-cols-3">
         <input name="q" defaultValue={f.q} placeholder="Nom, activité…" className="input" />
         <select name="profil" defaultValue={f.profil} className="input">
           <option value="">Tous profils</option>
@@ -46,7 +51,11 @@ async function Results({ searchParams }: { searchParams: Promise<Record<string, 
           <option value="">Tous domaines</option>
           {CATEGORIES.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
         </select>
-        <input name="lieu" defaultValue={f.lieu} placeholder="Lieu" className="input" />
+        <select name="pays" defaultValue={f.pays} className="input">
+          <option value="">Tous pays</option>
+          <PaysOptions />
+        </select>
+        <input name="lieu" defaultValue={f.lieu} placeholder="Ville / région" className="input" />
         <button className="btn-primary">Filtrer</button>
       </form>
       <div className="mt-6">{isDbConfigured ? <List f={f} /> : <DbMissing />}</div>

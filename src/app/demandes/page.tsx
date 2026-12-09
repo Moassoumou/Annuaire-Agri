@@ -5,7 +5,8 @@ import { CATEGORIES, TYPES_DEMANDE } from "@/lib/constants";
 import { isDbConfigured } from "@/lib/db";
 import { listDemandes } from "@/lib/queries";
 import { DemandeCard } from "@/components/demande-card";
-import { DbMissing, SkeletonList } from "@/components/ui";
+import { DbMissing, Notice, SkeletonList } from "@/components/ui";
+import { PaysOptions } from "@/components/pays-select";
 
 export const metadata: Metadata = { title: "Demandes" };
 
@@ -32,15 +33,17 @@ export default function DemandesPage({ searchParams }: PageProps<"/demandes">) {
 async function Results({ searchParams }: { searchParams: Promise<SP> }) {
   const sp = await searchParams;
   const f = {
-    q: str(sp.q),
+    q: str(sp.q).slice(0, 100),
     categorie: str(sp.categorie),
     type: str(sp.type),
-    lieu: str(sp.lieu),
+    pays: str(sp.pays),
+    lieu: str(sp.lieu).slice(0, 100),
     statut: str(sp.statut) || "ouverte",
   };
   return (
     <>
-      <form className="card mt-8 grid gap-3 p-4 sm:grid-cols-2 lg:grid-cols-[2fr_1.3fr_1.3fr_1fr_1fr_auto]">
+      {sp.supprimee === "1" && <div className="mt-6"><Notice tone="success">Votre demande a été supprimée.</Notice></div>}
+      <form className="card mt-8 grid gap-3 p-4 sm:grid-cols-2 lg:grid-cols-4">
         <input name="q" defaultValue={f.q} placeholder="Rechercher (ex. : moissonneuse, blé…)" className="input" />
         <select name="categorie" defaultValue={f.categorie} className="input">
           <option value="">Toutes catégories</option>
@@ -50,10 +53,15 @@ async function Results({ searchParams }: { searchParams: Promise<SP> }) {
           <option value="">Tous types</option>
           {TYPES_DEMANDE.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
         </select>
-        <input name="lieu" defaultValue={f.lieu} placeholder="Lieu" className="input" />
+        <select name="pays" defaultValue={f.pays} className="input">
+          <option value="">Tous pays</option>
+          <PaysOptions />
+        </select>
+        <input name="lieu" defaultValue={f.lieu} placeholder="Ville / région" className="input" />
         <select name="statut" defaultValue={f.statut} className="input">
           <option value="ouverte">Ouvertes</option>
           <option value="pourvue">Pourvues</option>
+          <option value="expiree">Expirées</option>
           <option value="toutes">Toutes</option>
         </select>
         <button className="btn-primary">Filtrer</button>

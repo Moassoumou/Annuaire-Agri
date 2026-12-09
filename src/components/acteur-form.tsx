@@ -1,14 +1,30 @@
 "use client";
 
 import { useActionState } from "react";
-import { createActeur, type FormState } from "@/app/actions";
+import type { FormState } from "@/app/actions";
 import { CATEGORIES, PROFILS } from "@/lib/constants";
-import { Field, Honeypot, Notice } from "./ui";
+import { Consent, Field, Honeypot, Notice } from "./ui";
+import { PaysOptions } from "./pays-select";
 
-export function ActeurForm() {
-  const [state, action, pending] = useActionState<FormState, FormData>(createActeur, {});
+type Action = (state: FormState, formData: FormData) => Promise<FormState>;
+
+export function ActeurForm({
+  action: serverAction,
+  initial,
+  initialCategories,
+  submitLabel = "Rejoindre l'annuaire",
+  creation = true,
+}: {
+  action: Action;
+  initial?: Record<string, string>;
+  initialCategories?: string[];
+  submitLabel?: string;
+  creation?: boolean;
+}) {
+  const [state, action, pending] = useActionState<FormState, FormData>(serverAction, {});
   const e = state.errors ?? {};
-  const v = (k: string) => (state.values?.[k] as string | undefined) ?? "";
+  const v = (k: string) => (state.values?.[k] as string | undefined) ?? initial?.[k] ?? "";
+  const cats = (state.values?.categories as string[] | undefined) ?? initialCategories ?? [];
   return (
     <form key={JSON.stringify(state.values ?? {})} action={action} className="relative space-y-8">
       <Honeypot />
@@ -25,10 +41,15 @@ export function ActeurForm() {
               {PROFILS.map((p) => <option key={p.value} value={p.value}>{p.label}</option>)}
             </select>
           </Field>
+          <Field label="Pays" name="pays" required errors={e.pays}>
+            <select id="pays" name="pays" className="input" required defaultValue={v("pays") || "CM"}>
+              <PaysOptions />
+            </select>
+          </Field>
+          <Field label="Ville / région" name="localisation" required errors={e.localisation} hint="Ex. : Douala, Littoral">
+            <input id="localisation" name="localisation" defaultValue={v("localisation")} className="input" required />
+          </Field>
         </div>
-        <Field label="Localisation" name="localisation" required errors={e.localisation} hint="Commune, département ou région">
-          <input id="localisation" name="localisation" defaultValue={v("localisation")} className="input" required />
-        </Field>
         <Field label="Présentation de l'activité" name="description" required errors={e.description}
           hint="Productions, services, capacités, zone d'intervention…">
           <textarea id="description" name="description" defaultValue={v("description")} rows={5} className="input" required minLength={20} maxLength={3000} />
@@ -40,7 +61,7 @@ export function ActeurForm() {
           <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
             {CATEGORIES.map((c) => (
               <label key={c.value} className="flex cursor-pointer items-center gap-2 rounded-lg border border-stone-200 bg-white px-3 py-2 text-sm hover:border-brand-200 has-[:checked]:border-brand-500 has-[:checked]:bg-brand-50">
-                <input type="checkbox" name="categories" value={c.value} defaultChecked={(state.values?.categories as string[] | undefined)?.includes(c.value)} className="accent-brand-600" />
+                <input type="checkbox" name="categories" value={c.value} defaultChecked={cats.includes(c.value)} className="accent-brand-600" />
                 {c.emoji} {c.label}
               </label>
             ))}
@@ -50,8 +71,11 @@ export function ActeurForm() {
       </section>
       <section className="card space-y-5 p-6">
         <div>
-          <h2 className="text-lg font-semibold">Coordonnées publiques</h2>
-          <p className="text-sm text-stone-500">Ces informations seront visibles dans l&apos;annuaire.</p>
+          <h2 className="text-lg font-semibold">Coordonnées</h2>
+          <p className="text-sm text-stone-500">
+            Votre email et votre téléphone sont communiqués aux visiteurs qui cliquent sur « Afficher les
+            coordonnées » (protégé contre les robots). Votre site web est affiché directement.
+          </p>
         </div>
         <div className="grid gap-5 sm:grid-cols-2">
           <Field label="Nom du contact" name="nom" required errors={e.nom}>
@@ -60,17 +84,18 @@ export function ActeurForm() {
           <Field label="Email" name="email" required errors={e.email}>
             <input id="email" name="email" defaultValue={v("email")} type="email" className="input" required autoComplete="email" />
           </Field>
-          <Field label="Téléphone" name="telephone" errors={e.telephone}>
-            <input id="telephone" name="telephone" defaultValue={v("telephone")} type="tel" className="input" autoComplete="tel" />
+          <Field label="Téléphone / WhatsApp" name="telephone" errors={e.telephone}>
+            <input id="telephone" name="telephone" defaultValue={v("telephone")} type="tel" className="input" placeholder="+237 6XX XX XX XX" autoComplete="tel" />
           </Field>
           <Field label="Site web" name="site_web" errors={e.site_web}>
-            <input id="site_web" name="site_web" defaultValue={v("site_web")} className="input" placeholder="www.mon-exploitation.fr" />
+            <input id="site_web" name="site_web" defaultValue={v("site_web")} className="input" placeholder="www.mon-exploitation.cm" />
           </Field>
         </div>
+        {creation && <Consent errors={e.consentement} />}
       </section>
       <div className="flex justify-end">
         <button className="btn-primary px-6 py-3 text-base" disabled={pending}>
-          {pending ? "Inscription…" : "Rejoindre l'annuaire"}
+          {pending ? "Enregistrement…" : submitLabel}
         </button>
       </div>
     </form>

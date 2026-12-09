@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { createActeur } from "@/app/actions";
 import { ActeurForm } from "@/components/acteur-form";
 
 export const metadata: Metadata = { title: "Rejoindre l'annuaire" };
@@ -11,7 +12,7 @@ export default function InscriptionPage() {
         Présentez votre structure pour être trouvé par les professionnels agricoles qui recherchent vos
         produits ou services.
       </p>
-      <div className="mt-8"><ActeurForm /></div>
+      <div className="mt-8"><ActeurForm action={createActeur} /></div>
     </div>
   );
 }

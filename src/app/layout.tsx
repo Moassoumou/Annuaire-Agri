@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import { Header } from "@/components/header";
 import { Footer } from "@/components/footer";
+import { SITE } from "@/lib/site";
 import "./globals.css";
 
 const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
@@ -13,7 +14,9 @@ export const metadata: Metadata = {
     template: "%s · Annuaire-Agri",
   },
   description:
-    "Publiez vos besoins agricoles, recevez des propositions de professionnels et trouvez des partenaires dans l'annuaire : tout est centralisé au même endroit.",
+    "Publiez vos besoins agricoles au Cameroun, en Afrique et en Europe, recevez des propositions de professionnels et trouvez des partenaires dans l'annuaire : tout est centralisé au même endroit.",
+  metadataBase: new URL(SITE.url),
+  openGraph: { siteName: SITE.name, locale: "fr_FR", type: "website" },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

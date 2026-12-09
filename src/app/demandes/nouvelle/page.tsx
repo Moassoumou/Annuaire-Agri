@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { createDemande } from "@/app/actions";
 import { DemandeForm } from "@/components/demande-form";
 
 export const metadata: Metadata = { title: "Publier un besoin" };
@@ -12,7 +13,7 @@ export default function NouvelleDemandePage() {
         plateforme, qui pourront vous faire une proposition. Aucune inscription n&apos;est nécessaire.
       </p>
       <div className="mt-8">
-        <DemandeForm />
+        <DemandeForm action={createDemande} />
       </div>
     </div>
   );

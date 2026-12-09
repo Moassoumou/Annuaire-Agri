@@ -1,11 +1,20 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { categorieEmoji, categorieLabel, typeLabel } from "@/lib/constants";
+import { categorieEmoji, categorieLabel, paysLabel, typeLabel } from "@/lib/constants";
 import { isDbConfigured } from "@/lib/db";
 import { getDemande } from "@/lib/queries";
 import { PropositionForm } from "@/components/proposition-form";
 import { DbMissing, Notice, StatutBadge, formatDate } from "@/components/ui";
+
+export async function generateMetadata({ params }: PageProps<"/demandes/[id]">) {
+  const n = Number((await params).id);
+  if (!isDbConfigured || !Number.isInteger(n) || n <= 0) return { title: "Demande" };
+  const d = await getDemande(n);
+  return d
+    ? { title: d.titre, description: d.description.slice(0, 160) }
+    : { title: "Demande introuvable" };
+}
 
 export default function DemandePage({ params }: PageProps<"/demandes/[id]">) {
   return (
@@ -30,7 +39,8 @@ async function Detail({ params }: { params: Promise<{ id: string }> }) {
     ["Type", typeLabel(d.type)],
     ["Quantité", d.quantite],
     ["Budget indicatif", d.budget],
-    ["Localisation", d.localisation],
+    ["Pays", paysLabel(d.pays)],
+    ["Ville / région", d.localisation],
     ["Date limite", d.date_limite ? formatDate(d.date_limite) : null],
     ["Publiée le", formatDate(d.created_at)],
   ].filter(([, v]) => v) as [string, string][];
@@ -62,6 +72,10 @@ async function Detail({ params }: { params: Promise<{ id: string }> }) {
         <p className="mt-8 text-sm text-stone-500">
           {d.nb_propositions} proposition{d.nb_propositions > 1 ? "s" : ""} reçue{d.nb_propositions > 1 ? "s" : ""} à ce jour.
         </p>
+        <div className="mt-6 flex justify-between border-t border-stone-100 pt-4 text-xs text-stone-400">
+          <span>C&apos;est votre demande ? <Link href="/acces" className="underline hover:text-brand-700">Retrouver mon accès</Link></span>
+          <Link href={`/signaler?type=demande&id=${d.id}`} className="hover:text-red-600">Signaler cette demande</Link>
+        </div>
       </article>
 
       <aside className="card h-fit p-6 lg:sticky lg:top-24">
@@ -70,7 +84,10 @@ async function Detail({ params }: { params: Promise<{ id: string }> }) {
         {d.statut === "ouverte" ? (
           <PropositionForm demandeId={d.id} />
         ) : (
-          <Notice>Cette demande est {d.statut === "pourvue" ? "pourvue" : "fermée"} et n&apos;accepte plus de propositions.</Notice>
+          <Notice>
+            Cette demande est {d.statut === "pourvue" ? "pourvue" : d.statut === "expiree" ? "expirée" : "fermée"} et
+            n&apos;accepte plus de propositions.
+          </Notice>
         )}
       </aside>
     </div>

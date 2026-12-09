@@ -1,14 +1,27 @@
 "use client";
 
 import { useActionState } from "react";
-import { createDemande, type FormState } from "@/app/actions";
+import type { FormState } from "@/app/actions";
 import { CATEGORIES, TYPES_DEMANDE } from "@/lib/constants";
-import { Field, Honeypot, Notice } from "./ui";
+import { Consent, Field, Honeypot, Notice } from "./ui";
+import { PaysOptions } from "./pays-select";
 
-export function DemandeForm() {
-  const [state, action, pending] = useActionState<FormState, FormData>(createDemande, {});
+type Action = (state: FormState, formData: FormData) => Promise<FormState>;
+
+export function DemandeForm({
+  action: serverAction,
+  initial,
+  submitLabel = "Publier ma demande",
+  creation = true,
+}: {
+  action: Action;
+  initial?: Record<string, string>;
+  submitLabel?: string;
+  creation?: boolean;
+}) {
+  const [state, action, pending] = useActionState<FormState, FormData>(serverAction, {});
   const e = state.errors ?? {};
-  const v = (k: string) => (state.values?.[k] as string | undefined) ?? "";
+  const v = (k: string) => (state.values?.[k] as string | undefined) ?? initial?.[k] ?? "";
   return (
     <form key={JSON.stringify(state.values ?? {})} action={action} className="relative space-y-8">
       <Honeypot />
@@ -30,7 +43,7 @@ export function DemandeForm() {
             </select>
           </Field>
         </div>
-        <Field label="Titre" name="titre" required errors={e.titre} hint="Ex. : Recherche 20 t de maïs grain bio">
+        <Field label="Titre" name="titre" required errors={e.titre} hint="Ex. : Recherche 10 tonnes de fèves de cacao grade 1">
           <input id="titre" name="titre" defaultValue={v("titre")} className="input" required minLength={5} maxLength={120} />
         </Field>
         <Field label="Description détaillée" name="description" required errors={e.description}
@@ -39,26 +52,33 @@ export function DemandeForm() {
         </Field>
         <div className="grid gap-5 sm:grid-cols-3">
           <Field label="Quantité / volume" name="quantite" errors={e.quantite}>
-            <input id="quantite" name="quantite" defaultValue={v("quantite")} className="input" placeholder="Ex. : 20 tonnes" maxLength={200} />
+            <input id="quantite" name="quantite" defaultValue={v("quantite")} className="input" placeholder="Ex. : 10 tonnes" maxLength={200} />
           </Field>
           <Field label="Budget indicatif" name="budget" errors={e.budget}>
-            <input id="budget" name="budget" defaultValue={v("budget")} className="input" placeholder="Ex. : 250 €/t" maxLength={200} />
+            <input id="budget" name="budget" defaultValue={v("budget")} className="input" placeholder="Ex. : 1 500 FCFA/kg" maxLength={200} />
           </Field>
-          <Field label="Date limite" name="date_limite" errors={e.date_limite}>
+          <Field label="Date limite" name="date_limite" errors={e.date_limite} hint="Après cette date, la demande expire.">
             <input id="date_limite" name="date_limite" defaultValue={v("date_limite")} type="date" className="input" />
           </Field>
         </div>
-        <Field label="Localisation" name="localisation" required errors={e.localisation} hint="Commune, département ou région">
-          <input id="localisation" name="localisation" defaultValue={v("localisation")} className="input" required maxLength={120} />
-        </Field>
+        <div className="grid gap-5 sm:grid-cols-2">
+          <Field label="Pays" name="pays" required errors={e.pays}>
+            <select id="pays" name="pays" className="input" required defaultValue={v("pays") || "CM"}>
+              <PaysOptions />
+            </select>
+          </Field>
+          <Field label="Ville / région" name="localisation" required errors={e.localisation} hint="Ex. : Bafoussam, Ouest">
+            <input id="localisation" name="localisation" defaultValue={v("localisation")} className="input" required maxLength={120} />
+          </Field>
+        </div>
       </section>
 
       <section className="card space-y-5 p-6">
         <div>
           <h2 className="text-lg font-semibold">Vos coordonnées</h2>
           <p className="text-sm text-stone-500">
-            Votre email et votre téléphone ne sont pas affichés publiquement : seules les personnes à qui vous
-            répondez les connaîtront.
+            Votre email et votre téléphone ne sont jamais affichés publiquement. Vous recevez les propositions
+            dans votre espace privé et par email.
           </p>
         </div>
         <div className="grid gap-5 sm:grid-cols-2">
@@ -71,15 +91,16 @@ export function DemandeForm() {
           <Field label="Email" name="email" required errors={e.email}>
             <input id="email" name="email" defaultValue={v("email")} type="email" className="input" required autoComplete="email" />
           </Field>
-          <Field label="Téléphone" name="telephone" errors={e.telephone}>
-            <input id="telephone" name="telephone" defaultValue={v("telephone")} type="tel" className="input" autoComplete="tel" />
+          <Field label="Téléphone / WhatsApp" name="telephone" errors={e.telephone}>
+            <input id="telephone" name="telephone" defaultValue={v("telephone")} type="tel" className="input" placeholder="+237 6XX XX XX XX" autoComplete="tel" />
           </Field>
         </div>
+        {creation && <Consent errors={e.consentement} />}
       </section>
 
       <div className="flex justify-end">
         <button className="btn-primary px-6 py-3 text-base" disabled={pending}>
-          {pending ? "Publication…" : "Publier ma demande"}
+          {pending ? "Enregistrement…" : submitLabel}
         </button>
       </div>
     </form>
